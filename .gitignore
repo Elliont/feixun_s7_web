@@ -25,3 +25,8 @@ Thumbs.db
 # 本地临时脚本
 t_dev*.py
 tools/
+
+# 分发仓库不收录本地测试、开发配置及评审产物
+/tests/
+/compose.dev.yml
+/ui-review*/
