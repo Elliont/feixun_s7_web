@@ -152,7 +152,8 @@
 {% else %}
 <div class="empty">
   <b>还没有家庭成员</b>
-  先添加成员（姓名 / 性别 / 出生年 / 身高），之后的称重才能自动分配
+  先添加成员（姓名 / 性别 / 出生日期 / 身高），之后再认领首次称重
+  <p><a class="btn btn-primary" href="/members/new">添加家庭成员</a></p>
 </div>
 {% endif %}
 
@@ -215,12 +216,13 @@
         <td class="num {{ r.lv_score }}">{{ r.score if r.score is not none else "—" }}</td>
         <td class="nowrap num">{{ r.at }}</td>
         <td class="ta-r">
-          <a class="link" href="/m/{{ r.mid }}">详情</a>
+          <a class="link" href="/m/{{ r.mid }}/r/{{ r.id }}" aria-label="查看 {{ r.name }} {{ r.at }} 的称重">查看本次</a>
           <form class="inline-form" method="post" action="/measurements/{{ r.id }}/delete">
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <input type="hidden" name="back" value="/">
             <button class="chip chip-xs chip-danger" type="submit"
-                    data-confirm="删除这条 {{ '%.1f'|format(r.weight) }} kg 的记录？不可恢复。">删除</button>
+                    data-confirm="将这条 {{ '%.1f'|format(r.weight) }} kg 的记录移入回收站？14 天内可还原。"
+                    data-confirm-title="移入回收站" data-confirm-action="移入回收站">移入回收站</button>
           </form>
         </td>
       </tr>

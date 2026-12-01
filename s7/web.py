@@ -283,7 +283,7 @@ def member_delete(member_id: int):
 def member_restore(member_id: int):
     db.execute("UPDATE members SET is_active=1 WHERE id=?", (member_id,))
     db.audit("member.restore", str(member_id))
-    return RedirectResponse("/members?ok=1", status_code=303)
+    return RedirectResponse("/members?notice=member-enabled", status_code=303)
 
 
 # ---------------------------------------------------------------- 成员详情

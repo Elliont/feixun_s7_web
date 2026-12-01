@@ -2,7 +2,9 @@
 
 import asyncio
 import io
+import json
 import unittest
+from html.parser import HTMLParser
 from datetime import datetime, timedelta
 from unittest.mock import patch
 
@@ -12,6 +14,7 @@ except ModuleNotFoundError:
     raise unittest.SkipTest("需要安装 requirements.txt 中的 Web 运行期依赖")
 
 from fastapi import UploadFile
+from starlette.requests import Request
 
 from s7 import config, db, fatstandards, pages, ui, web
 from support import DatabaseTestCase
@@ -89,3 +92,62 @@ class WebRegressions(DatabaseTestCase):
         response = asyncio.run(route("/admin/restore")(file=self.upload(self.backup_bytes())))
         self.assertEqual(response.headers["location"], "/settings?ok=5")
         self.assertEqual([r["name"] for r in db.active_members()], ["备份成员"])
+
+    def test_json_binding_response_matches_saved_members(self):
+        class Form:
+            def get(self, key, default=""):
+                return "AA:BB:CC:DD:EE:FF" if key == "mac" else default
+
+            def getlist(inner, key):
+                return [str(self.a)] if key == "member_id" else []
+
+        class BindingRequest:
+            headers = {"accept": "application/json"}
+
+            async def form(self):
+                return Form()
+
+        response = asyncio.run(route("/device/bind")(BindingRequest()))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(json.loads(response.body)["ok"])
+        self.assertEqual(db.device_bindings()["AA:BB:CC:DD:EE:FF"], {self.a})
+
+    def test_member_template_has_visible_identity_and_separate_help_controls(self):
+        self.add_measurement(self.a, datetime.now().replace(microsecond=0).isoformat(), ohm=500)
+        request = Request({"type": "http", "method": "GET", "path": f"/m/{self.a}",
+                           "query_string": b"", "headers": [], "scheme": "http",
+                           "server": ("testserver", 80)})
+        response = web.member_detail(request, self.a)
+        rendered = response.body.decode()
+
+        class Controls(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.buttons = 0
+                self.nested = False
+                self.in_h1 = False
+                self.heading = ""
+
+            def handle_starttag(self, tag, attrs):
+                if tag == "button":
+                    self.nested |= self.buttons > 0
+                    self.buttons += 1
+                if tag == "h1":
+                    self.in_h1 = True
+
+            def handle_endtag(self, tag):
+                if tag == "button":
+                    self.buttons -= 1
+                if tag == "h1":
+                    self.in_h1 = False
+
+            def handle_data(self, value):
+                if self.in_h1:
+                    self.heading += value
+
+        controls = Controls()
+        controls.feed(rendered)
+        self.assertIn("甲", controls.heading)
+        self.assertFalse(controls.nested)
+        self.assertIn('id="trend-data-body"', rendered)
+        self.assertIn('aria-pressed="true"', rendered)

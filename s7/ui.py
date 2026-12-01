@@ -63,9 +63,28 @@ def _asset_ver() -> str:
 
 def ctx(request: Request, **kw) -> dict:
     """模板上下文统一入口（自动带版本、调试标志、CSRF）。"""
+    notices = {
+        "assigned": "记录已分配给所选成员。", "unassigned": "记录已改为待分配。",
+        "ignored": "记录已忽略，可在「称重记录 · 已忽略」中找回。",
+        "included": "已取消忽略，记录重新参与统计。",
+        "trashed": "记录已移入回收站，14 天内可还原。",
+        "restored": "记录已从回收站还原。", "purged": "记录已彻底删除。",
+        "trash-empty": "回收站已清空。", "device-renamed": "设备名称已保存。",
+        "device-bound": "优先匹配成员已保存。",
+        "device-removed": "设备已移除，称重记录仍保留；收到新数据时设备会重新出现。",
+        "device-purged": "设备及其称重记录已永久删除。",
+        "device-missing": "未找到有效设备地址，请刷新页面重试。",
+        "member-enabled": "成员已重新启用，之后的称重可参与自动分配。",
+        "member-missing": "所选成员已不存在，请重新选择。",
+        "record-missing": "记录已不存在，请刷新列表确认。",
+        "restore-conflict": "未能还原：记录可能已不存在，或与现有记录冲突。回收站中的冲突记录仍保留。",
+    }
+    notice_code = request.query_params.get("notice", "")
     base = {"request": request, "version": __version__, "asset_ver": _asset_ver(),
             "dev_noauth": config.DEV_NOAUTH, "csrf": csrf_token(request),
-            "user": getattr(request.state, "user", "")}
+            "user": getattr(request.state, "user", ""),
+            "notice": notices.get(notice_code, ""),
+            "notice_error": notice_code in ("member-missing", "record-missing", "restore-conflict", "device-missing")}
     base.update(kw)
     return base
 

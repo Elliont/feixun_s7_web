@@ -58,7 +58,8 @@
           <input class="input" id="restore-file" type="file" name="file" accept=".db" required
                  aria-label="选择要恢复的备份文件">
           <button class="btn btn-danger" type="submit"
-                  data-confirm="用这个备份覆盖当前数据库？成员、称重、设置都会被替换成备份里的内容（系统会先自动存一份现场备份）。">恢复</button>
+                  data-confirm="成员、称重和设置都会被备份内容替换。系统会先保存当前数据，恢复后可能需要重新登录。"
+                  data-confirm-title="恢复备份并替换数据" data-confirm-action="恢复并替换数据">恢复备份</button>
         </form>
       </div>
       <div class="field-hint set-inline-hint">恢复会覆盖全部数据；恢复前自动留存 before-restore-时间.db</div>
@@ -70,11 +71,9 @@
       <div class="card-head"><span class="card-title">计算公式</span></div>
 
       <div class="field">
-        <label for="grading">体脂判定标准
-          <span class="qmark" role="button" tabindex="0"
+        <div class="field-label"><label for="grading">体脂判定标准</label><button type="button" class="qmark" aria-expanded="false"
                 data-tip="{{ grading_tip }}"
-                aria-label="查看体脂判定标准的出处与阈值">?</span>
-        </label>
+                aria-label="查看体脂判定标准的出处与阈值"><span aria-hidden="true">?</span></button></div>
         <select class="select" id="grading" name="grading">
           {% for c in grading_choices %}
           <option value="{{ c.value }}" {% if (values.grading or 'ace') == c.value %}selected{% endif %}>{{ c.label }} · {{ c.note }}</option>
@@ -84,11 +83,9 @@
       </div>
 
       <div class="field">
-        <label for="match_auto_kg">自动分配阈值
-          <span class="qmark" role="button" tabindex="0"
+        <div class="field-label"><label for="match_auto_kg">自动分配阈值</label><button type="button" class="qmark" aria-expanded="false"
                 data-tip="称重后，把这次体重和每位成员「最近 5 次体重的中位数」比较：最接近的那位相差 ≤ 阈值，且第二接近的人相差超过阈值的 2 倍时，就直接分配给 ta；否则这条落进「待分配」，等你手动认领。若这台秤绑定了成员，先只在绑定的人里比一次。建议 0.3–0.8 kg。"
-                aria-label="查看自动分配阈值的算法">?</span>
-        </label>
+                aria-label="查看自动分配阈值的算法"><span aria-hidden="true">?</span></button></div>
         <input class="input" id="match_auto_kg" name="match_auto_kg" type="number" step="0.1"
                min="0.1" max="20" required value="{{ values.match_auto_kg or '1' }}">
         <div class="field-hint">单位 kg</div>
@@ -123,11 +120,9 @@
       </div>
 
       <div class="field">
-        <label>什么情况推送
-          <span class="qmark" role="button" tabindex="0"
+        <div class="field-label"><label>什么情况推送</label><button type="button" class="qmark" aria-expanded="false"
                 data-tip="可多选：勾「有人称重」= 每次称重都推；只勾某几位，就只在这几个人称重时推；勾「无法确定归属」= 只在自动分配失败、需要你手动认领时推。"
-                aria-label="查看推送触发规则">?</span>
-        </label>
+                aria-label="查看推送触发规则"><span aria-hidden="true">?</span></button></div>
         {% set ev = (values.notify_events or '').split(',') | map('trim') | list %}
         <div class="check-list check-inline">
           <label class="check">
@@ -153,8 +148,9 @@
       <div class="form-actions">
         <button class="btn btn-primary" type="submit">保存</button>
         <button class="btn btn-ghost" type="submit" formaction="/settings/test-notify"
-                formnovalidate>发送测试通知</button>
+                formnovalidate>测试已保存配置</button>
       </div>
+      <p class="field-hint">测试使用已保存的 Token；修改配置后请先保存，再发送测试通知。</p>
     </form>
 
   </div>

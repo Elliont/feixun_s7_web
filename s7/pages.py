@@ -40,6 +40,15 @@ def _safe_back(value: str, default: str = "/") -> str:
     return default
 
 
+def _redirect_notice(path: str, code: str) -> RedirectResponse:
+    """保留筛选及锚点，给下一页一个受限的操作结果代码。"""
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+    parts = urlsplit(path)
+    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != "notice"]
+    query.append(("notice", code))
+    return RedirectResponse(urlunsplit(parts._replace(query=urlencode(query))), status_code=303)
+
+
 def _prune_backups() -> None:
     """按 backup_keep_days 清理 data/backup 下过期的 .db 存档，避免卷被写满。"""
     try:
@@ -472,23 +481,26 @@ def register(app: FastAPI) -> None:
         if member_id == "new":
             return RedirectResponse(f"/members/new?claim={mid}&back={quote(back, safe='')}", status_code=303)
         target = int(member_id) if member_id.isdigit() else None
-        db.execute("UPDATE measurements SET member_id=?, match_state=? WHERE id=?",
-                   (target, "confirmed" if target else "unassigned", mid))
+        if target and not db.member_by_id(target):
+            return _redirect_notice(back, "member-missing")
+        changed = db.execute("UPDATE measurements SET member_id=?, match_state=? WHERE id=?",
+                             (target, "confirmed" if target else "unassigned", mid))
         db.audit("measure.assign", str(mid), str(target or "-"))
-        return RedirectResponse(back, status_code=303)
+        return _redirect_notice(back, ("assigned" if target else "unassigned") if changed else "record-missing")
 
     @app.post("/measurements/{mid}/exclude")
     def measure_exclude(mid: int, value: int = Form(1), back: str = Form("/records")):
-        db.execute("UPDATE measurements SET excluded=? WHERE id=?", (1 if value else 0, mid))
+        changed = db.execute("UPDATE measurements SET excluded=? WHERE id=?", (1 if value else 0, mid))
         db.audit("measure.exclude", str(mid), str(value))
-        return RedirectResponse(_safe_back(back, "/records"), status_code=303)
+        return _redirect_notice(_safe_back(back, "/records"),
+                                ("ignored" if value else "included") if changed else "record-missing")
 
     @app.post("/measurements/{mid}/delete")
     def measure_delete(mid: int, back: str = Form("/records")):
         # 软删除：先进回收站，14 天后自动清理，期间可还原
         moved = db.trash_move(mid)
         db.audit("measure.trash", str(mid), "ok" if moved else "missing")
-        return RedirectResponse(_safe_back(back, "/records"), status_code=303)
+        return _redirect_notice(_safe_back(back, "/records"), "trashed" if moved else "record-missing")
 
     # ---------------- 回收站
 
@@ -521,19 +533,19 @@ def register(app: FastAPI) -> None:
     def trash_restore(tid: int):
         done = db.trash_restore(tid)
         db.audit("measure.restore", str(tid), "ok" if done else "conflict")
-        return RedirectResponse("/trash?ok=%d" % (1 if done else 0), status_code=303)
+        return _redirect_notice("/trash", "restored" if done else "restore-conflict")
 
     @app.post("/trash/{tid}/delete")
     def trash_delete(tid: int):
         done = db.trash_delete(tid)
         db.audit("measure.purge", str(tid), "ok" if done else "missing")
-        return RedirectResponse("/trash?ok=%d" % (1 if done else 0), status_code=303)
+        return _redirect_notice("/trash", "purged" if done else "record-missing")
 
     @app.post("/trash/empty")
     def trash_empty():
         n = db.trash_empty()
         db.audit("measure.purge.all", None, str(n))
-        return RedirectResponse("/trash?ok=1", status_code=303)
+        return _redirect_notice("/trash", "trash-empty")
 
 
     # ---------------- 设置
@@ -710,7 +722,7 @@ def register(app: FastAPI) -> None:
             request, devices=devices, sel=sel, members=members, ok=ok,
             last_event=_human_since(last["at"]) if last else None,
             today_reports=today["n"] if today else 0,
-            self_ip=os.environ.get("S7_PUBLIC_ADDR", "127.0.0.1:30101")))
+            self_ip=os.environ.get("S7_PUBLIC_ADDR", "")))
 
     @app.post("/device/rename")
     async def device_rename(request: Request):
@@ -720,7 +732,7 @@ def register(app: FastAPI) -> None:
         if mac:
             db.set_device_name(mac, name)
             db.audit("device.rename", mac, name or "(默认名)")
-        return RedirectResponse(f"/device?mac={mac}", status_code=303)
+        return _redirect_notice(f"/device?mac={quote(mac, safe='')}", "device-renamed" if mac else "device-missing")
 
     @app.post("/device/delete")
     async def device_delete(request: Request):
@@ -730,7 +742,7 @@ def register(app: FastAPI) -> None:
         if mac:
             removed = db.delete_device(mac, purge_data=(mode == "purge"))
             db.audit("device.delete", mac, f"{mode}:{removed}")
-        return RedirectResponse("/device", status_code=303)
+        return _redirect_notice("/device", ("device-purged" if mode == "purge" else "device-removed") if mac else "device-missing")
 
     @app.post("/device/bind")
     async def device_bind(request: Request):
@@ -747,7 +759,11 @@ def register(app: FastAPI) -> None:
         if mac:
             db.set_device_bindings(mac, picked, mode)
             db.audit("device.bind", mac, f"{mode}:{','.join(str(i) for i in picked)}")
-        return RedirectResponse(f"/device?mac={mac}", status_code=303)
+        if "application/json" in request.headers.get("accept", ""):
+            from fastapi.responses import JSONResponse
+            return JSONResponse({"ok": bool(mac), "message": "优先匹配成员已保存" if mac else "设备地址无效"},
+                                status_code=200 if mac else 422)
+        return _redirect_notice(f"/device?mac={quote(mac, safe='')}", "device-bound")
 
     # ---------------- 导出
 

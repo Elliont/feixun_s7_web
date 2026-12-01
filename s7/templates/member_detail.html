@@ -2,6 +2,7 @@
 {% block title %}{{ m.name }} · 韭菜称重{% endblock %}
 
 {% block content %}
+<div class="page-head"><h1 class="page-title">{{ m.name }} · 称重概览</h1></div>
 {# 大卡：BMI / 体脂率 / 身体评分；小卡：代谢年龄 / 肌肉量 / 骨骼肌 / 内脏脂肪 / 脂肪量 / 水分率 / 去脂体重 / 蛋白质 #}
 {% set CORE_BF = ['bmi', 'bfr', 'score'] %}
 {% set CORE_NOBF = ['bmi'] %}
@@ -116,19 +117,19 @@
   {% for k in core_keys %}
   {% set c = card_map.get(k) %}
   {% if c %}
-  <button type="button" class="core-card lv-{{ c.level }} is-metric" data-key="{{ c.key }}"
+  <div class="metric-shell"><button type="button" class="core-card lv-{{ c.level }} is-metric" data-key="{{ c.key }}"
           data-label="{{ c.label }}" data-unit="{{ c.unit }}" data-verdict="{{ c.verdict }}"
           aria-pressed="false">
     <span class="m-head">
       <span class="core-label">{{ c.label }}</span>
-      <span class="qmark" role="button" tabindex="0" data-tip="{{ c.hint }}"
-            aria-label="查看{{ c.label }}的计算方法">?</span>
+
     </span>
     <span class="core-foot">
       <span class="core-value num">{{ c.value }}<small>{{ c.unit }}</small></span>
       {% if c.verdict %}<span class="m-verdict">{{ c.verdict }}</span>{% endif %}
     </span>
-  </button>
+  </button><button type="button" class="qmark" aria-expanded="false" data-tip="{{ c.hint }}"
+            aria-label="查看{{ c.label }}的计算方法"><span aria-hidden="true">?</span></button></div>
   {% endif %}
   {% endfor %}
 </div>
@@ -146,19 +147,19 @@
 </div>
 <div class="metrics">
   {% for c in rest %}
-  <button type="button" class="metric lv-{{ c.level }} is-metric" data-key="{{ c.key }}"
+  <div class="metric-shell"><button type="button" class="metric lv-{{ c.level }} is-metric" data-key="{{ c.key }}"
           data-label="{{ c.label }}" data-unit="{{ c.unit }}" data-verdict="{{ c.verdict }}"
           aria-pressed="false">
     <span class="m-head">
       <span class="metric-label">{{ c.label }}</span>
-      <span class="qmark" role="button" tabindex="0" data-tip="{{ c.hint }}"
-            aria-label="查看{{ c.label }}的计算方法">?</span>
+
     </span>
     <span class="metric-foot">
       <span class="metric-value num">{{ c.value }}<small>{{ c.unit }}</small></span>
       {% if c.verdict %}<span class="m-verdict">{{ c.verdict }}</span>{% endif %}
     </span>
-  </button>
+  </button><button type="button" class="qmark" aria-expanded="false" data-tip="{{ c.hint }}"
+            aria-label="查看{{ c.label }}的计算方法"><span aria-hidden="true">?</span></button></div>
   {% endfor %}
 </div>
 {% endif %}
@@ -177,15 +178,16 @@
       <span class="chart-verdict" id="trend-verdict"></span>
     </div>
     <div class="chart-range" role="group" aria-label="时间范围">
-      <button type="button" class="seg" data-days="30">30 天</button>
-      <button type="button" class="seg is-on" data-days="90">90 天</button>
-      <button type="button" class="seg" data-days="180">半年</button>
+      <button type="button" class="seg" data-days="30" aria-pressed="false">30 天</button>
+      <button type="button" class="seg is-on" data-days="90" aria-pressed="true">90 天</button>
+      <button type="button" class="seg" data-days="180" aria-pressed="false">半年</button>
     </div>
   </div>
-  <div class="chart-stage" id="trend-stage">
+  <div class="chart-stage" id="trend-stage" aria-busy="true">
     <p class="chart-note" id="trend-note">加载中…</p>
   </div>
   <p class="chart-foot-note">点图上任意位置，可打开那一次称重记录</p>
+  <details class="chart-data"><summary>用表格查看趋势数据</summary><div class="table-card"><table class="table"><caption class="sr-only">当前指标与时间范围的称重数据</caption><thead><tr><th scope="col">时间</th><th scope="col" id="trend-data-label">体重（kg）</th><th scope="col">操作</th></tr></thead><tbody id="trend-data-body"></tbody></table></div></details>
 </div>
 
 <!-- 体重记录：分页 + 表头排序 + 按需显示列 + 每行可点；换页/换条数不刷新整页 -->
@@ -210,7 +212,7 @@
     <span class="rec-count num">共 {{ rec_total }} 条</span>
     <span class="spacer"></span>
     <details class="col-menu" id="col-menu">
-      <summary class="chip chip-ghost">筛选</summary>
+      <summary class="chip chip-ghost">显示列</summary>
       {# 参考 Excel 筛选：搜索 + 全选 + 复选框 + 确定/取消，选完才生效 #}
       <form class="col-menu-body col-filter" method="get" action="/m/{{ m.id }}">
         <input type="hidden" name="rs" value="{{ rec_size }}">
@@ -274,7 +276,8 @@
                   <input type="hidden" name="csrf" value="{{ csrf }}">
                   <input type="hidden" name="back" value="/m/{{ m.id }}?rs={{ rec_size }}&{{ rec_qs }}">
                   <button class="chip chip-xs chip-danger" type="submit"
-                          data-confirm="删除这条 {{ '%.1f'|format(r.weight) }} kg 的记录？会进回收站，14 天内可还原。">删除</button>
+                          data-confirm="将这条 {{ '%.1f'|format(r.weight) }} kg 的记录移入回收站？14 天内可还原。"
+                          data-confirm-title="移入回收站" data-confirm-action="移入回收站">移入回收站</button>
                 </form>
               </span>
             </td>

@@ -2,6 +2,7 @@
 {% block title %}{{ m.name }} · {{ at }} · 韭菜称重{% endblock %}
 
 {% block content %}
+<div class="page-head"><div><h1 class="page-title">{{ m.name }} · 单次称重</h1><p class="page-sub">{{ at }}</p></div></div>
 {% set CORE_BF = ['bmi', 'bfr', 'score'] %}
 {% set CORE_NOBF = ['bmi'] %}
 {% set REST_ORDER = ['bage', 'muscle', 'smm', 'vfr', 'water', 'protein', 'fat_mass', 'lbm'] %}
@@ -10,7 +11,7 @@
 {% for c in cards %}{% set _ = card_map.update({c.key: c}) %}{% endfor %}
 
 <div class="back-bar">
-  <a class="back-link" href="/m/{{ m.id }}">← 返回</a>
+  <a class="back-link" href="/m/{{ m.id }}">← 返回 {{ m.name }} 的称重概览</a>
 </div>
 
 <!-- 主数字：与成员详情页同构（数字 → 身份/体型 → 较上次 → 代谢年龄/身体评分） -->
@@ -68,8 +69,8 @@
   <div class="core-card lv-{{ c.level }}">
     <span class="m-head">
       <span class="core-label">{{ c.label }}</span>
-      <span class="qmark" role="button" tabindex="0" data-tip="{{ c.hint }}"
-            aria-label="查看{{ c.label }}的计算方法">?</span>
+      <button type="button" class="qmark" aria-expanded="false" data-tip="{{ c.hint }}"
+            aria-label="查看{{ c.label }}的计算方法"><span aria-hidden="true">?</span></button>
     </span>
     <span class="core-foot">
       <span class="core-value num">{{ c.value }}<small>{{ c.unit }}</small></span>
@@ -94,8 +95,8 @@
   <div class="metric lv-{{ c.level }}">
     <span class="m-head">
       <span class="metric-label">{{ c.label }}</span>
-      <span class="qmark" role="button" tabindex="0" data-tip="{{ c.hint }}"
-            aria-label="查看{{ c.label }}的计算方法">?</span>
+      <button type="button" class="qmark" aria-expanded="false" data-tip="{{ c.hint }}"
+            aria-label="查看{{ c.label }}的计算方法"><span aria-hidden="true">?</span></button>
     </span>
     <span class="metric-foot">
       <span class="metric-value num">{{ c.value }}<small>{{ c.unit }}</small></span>
@@ -116,7 +117,8 @@
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="back" value="/m/{{ m.id }}">
     <button class="btn btn-danger" type="submit"
-            data-confirm="删除这次 {{ '%.1f'|format(weight) }} kg 的记录？14 天内可从回收站还原。">删除记录</button>
+            data-confirm="将这次 {{ '%.1f'|format(weight) }} kg 的记录移入回收站？14 天内可还原。"
+            data-confirm-title="移入回收站" data-confirm-action="移入回收站">移入回收站</button>
   </form>
 </div>
 {% endblock %}

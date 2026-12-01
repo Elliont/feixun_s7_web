@@ -14,15 +14,15 @@
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <form class="inline-form" method="post" action="/records/import" enctype="multipart/form-data">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      <label class="btn btn-ghost" style="cursor:pointer">
-        导入
-        <input type="file" name="file" accept=".csv,text/csv" style="display:none"
+      <label class="upload-button">
+        <span class="btn btn-ghost">导入 CSV</span>
+        <input type="file" name="file" accept=".csv,text/csv" aria-label="选择 CSV 文件并导入"
                data-upload-submit>
       </label>
     </form>
     <a class="btn btn-ghost" href="/api/export.csv?member={{ q.member }}&date_from={{ q.date_from }}&date_to={{ q.date_to }}">导出</a>
     <a class="btn btn-primary" href="/records/new">+ 补录</a>
-    <a class="btn btn-danger" href="/trash">回收站{% if trash_n %} · {{ trash_n }}{% endif %}</a>
+    <a class="btn btn-ghost" href="/trash">回收站{% if trash_n %} · {{ trash_n }}{% endif %}</a>
   </div>
 </div>
 
@@ -30,16 +30,16 @@
 <form class="filters" method="get" action="/records">
   <input type="hidden" name="size" value="{{ size }}">
   {% for k in rec_cols %}<input type="hidden" name="rc" value="{{ k }}">{% endfor %}
-  <select class="select" name="member">
+  <select class="select" name="member" aria-label="筛选成员">
     <option value="">全部成员</option>
     {% for m in members %}
     <option value="{{ m.id }}" {% if q.member == m.id|string %}selected{% endif %}>{{ m.name }}</option>
     {% endfor %}
   </select>
-  <input class="input" type="date" name="date_from" value="{{ q.date_from }}">
-  <input class="input" type="date" name="date_to" value="{{ q.date_to }}">
-  <select class="select" name="state">
-    <option value="">全部状态</option>
+  <input class="input" type="date" name="date_from" value="{{ q.date_from }}" aria-label="开始日期">
+  <input class="input" type="date" name="date_to" value="{{ q.date_to }}" aria-label="结束日期">
+  <select class="select" name="state" aria-label="筛选记录状态">
+    <option value="">未忽略的记录</option>
     <option value="auto" {% if q.state=='auto' %}selected{% endif %}>已分配</option>
     <option value="pending" {% if q.state=='pending' %}selected{% endif %}>待分配</option>
     <option value="ignored" {% if q.state=='ignored' %}selected{% endif %}>已忽略</option>
@@ -68,7 +68,7 @@
 
     {# 显示哪些列：Excel 风格的搜索 + 全选 + 复选框，确定后才生效 #}
     <details class="col-menu" id="col-menu">
-      <summary class="chip chip-ghost">筛选</summary>
+      <summary class="chip chip-ghost">显示列</summary>
       <form class="col-menu-body col-filter" method="get" action="/records">
         <input type="hidden" name="size" value="{{ size }}">
         <input type="hidden" name="member" value="{{ q.member }}">
@@ -114,7 +114,7 @@
           {% for r in rows %}
           <tr class="{% if r.excluded %}row-muted{% endif %}{% if r.member_id %} row-link{% endif %}"
               {% if r.member_id %}data-href="/m/{{ r.member_id }}/r/{{ r.id }}"{% endif %}>
-            <td class="nowrap num">{{ r.measured_at }}</td>
+            <td class="nowrap num">{% if r.member_id %}<a href="/m/{{ r.member_id }}/r/{{ r.id }}" aria-label="查看 {{ r.member }} {{ r.measured_at }} 的称重">{{ r.measured_at }}</a>{% else %}{{ r.measured_at }}{% endif %}</td>
             <td>
               {% if r.member %}<span class="dot" style="--c:{{ r.member_color or '#8B94A3' }}"></span>{{ r.member }}
               {% else %}<span class="tag tag-warn">待分配</span>{% endif %}
@@ -139,8 +139,8 @@
                 <form method="post" action="/measurements/{{ r.id }}/assign" class="inline-form" data-autosubmit>
                   <input type="hidden" name="csrf" value="{{ csrf }}">
                   <input type="hidden" name="back" value="/records?page={{ page }}&{{ base_qs }}">
-                  <select class="select select-sm" name="member_id">
-                    <option value="">----</option>
+                  <select class="select select-sm" name="member_id" aria-label="更改 {{ r.measured_at }} {{ r.weight }} kg 记录的所属成员">
+                    <option value="">待分配</option>
                     {% for m in members %}
                     <option value="{{ m.id }}" {% if r.member_id == m.id %}selected{% endif %}>{{ m.name }}</option>
                     {% endfor %}
@@ -151,13 +151,15 @@
                   <input type="hidden" name="back" value="/records?page={{ page }}&{{ base_qs }}">
                   <input type="hidden" name="value" value="{{ 0 if r.excluded else 1 }}">
                   <button class="chip chip-xs" type="submit"
-                          data-confirm="{{ '恢复这条 ' ~ r.weight ~ 'kg 的记录？' if r.excluded else '忽略这条 ' ~ r.weight ~ 'kg 的记录？之后可在「已忽略」里找回。' }}">{{ "恢复" if r.excluded else "忽略" }}</button>
+                          data-confirm="{{ '取消忽略这条 ' ~ r.weight ~ ' kg 的记录？' if r.excluded else '忽略这条 ' ~ r.weight ~ ' kg 的记录？之后可在「已忽略」里找回。' }}"
+                          data-confirm-action="{{ '取消忽略' if r.excluded else '忽略记录' }}">{{ "取消忽略" if r.excluded else "忽略" }}</button>
                 </form>
                 <form method="post" action="/measurements/{{ r.id }}/delete" class="inline-form">
                   <input type="hidden" name="csrf" value="{{ csrf }}">
                   <input type="hidden" name="back" value="/records?page={{ page }}&{{ base_qs }}">
                   <button class="chip chip-xs chip-danger" type="submit"
-                          data-confirm="删除这条 {{ r.weight }}kg 的记录？不可恢复。">删除</button>
+                          data-confirm="将这条 {{ r.weight }} kg 的记录移入回收站？14 天内可还原。"
+                          data-confirm-title="移入回收站" data-confirm-action="移入回收站">移入回收站</button>
                 </form>
               </span>
             </td>

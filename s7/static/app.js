@@ -4,6 +4,30 @@
 (() => {
   'use strict';
 
+  const statusEl = document.getElementById('app-status');
+  const announce = (message, error = false) => {
+    if (!statusEl) return;
+    statusEl.textContent = message;
+    statusEl.classList.toggle('is-error', error);
+  };
+  const markSubmitting = (form, message = '正在提交，请稍候…') => {
+    form.setAttribute('aria-busy', 'true');
+    form._busyButtons = [...form.querySelectorAll('button[type=submit]')]
+      .map((button) => ({ button, disabled: button.disabled }));
+    form._busyButtons.forEach(({ button }) => { button.disabled = true; });
+    announce(message);
+  };
+  window.addEventListener('pageshow', () => {
+    document.querySelectorAll('form[aria-busy=true]').forEach((form) => {
+      form.removeAttribute('aria-busy');
+      if (form._originalAction) { form.action = form._originalAction; delete form._originalAction; }
+      (form._busyButtons || []).forEach(({ button, disabled }) => { button.disabled = disabled; });
+    });
+    if (!document.querySelector('[data-server-notice]') && statusEl) statusEl.textContent = '';
+  });
+  const formError = document.querySelector('[data-focus-error]');
+  if (formError) formError.focus();
+
   // Service Worker（离线壳）——曾内联在 base.html，CSP 禁内联脚本后外移
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -15,49 +39,57 @@
   const buildDialog = () => {
     const d = document.createElement('dialog');
     d.className = 'confirm-dialog';
+    d.setAttribute('aria-labelledby', 'confirm-title');
+    d.setAttribute('aria-describedby', 'confirm-text');
     d.innerHTML =
       '<div class="confirm-body">' +
-        '<p class="confirm-title">请确认</p>' +
-        '<p class="confirm-text"></p>' +
+        '<p class="confirm-title" id="confirm-title">请确认</p>' +
+        '<p class="confirm-text" id="confirm-text"></p>' +
       '</div>' +
       '<div class="confirm-actions">' +
         '<button type="button" class="btn btn-ghost" data-act="cancel">取消</button>' +
         '<button type="button" class="btn btn-primary" data-act="ok">确认</button>' +
       '</div>';
     document.body.appendChild(d);
+    const finish = (accepted) => {
+      const resolve = d._resolve;
+      d._resolve = null;
+      d.close();
+      if (resolve) resolve(accepted);
+    };
     d.addEventListener('click', (ev) => {
       const act = ev.target && ev.target.dataset ? ev.target.dataset.act : null;
       if (act) {
-        if (d._resolve) d._resolve(act === 'ok');
-        d.close();
+        finish(act === 'ok');
       } else if (ev.target === d) {           // 点遮罩
-        if (d._resolve) d._resolve(false);
-        d.close();
+        finish(false);
       }
     });
     d.addEventListener('cancel', (ev) => {    // Esc
       ev.preventDefault();
-      if (d._resolve) d._resolve(false);
-      d.close();
+      finish(false);
     });
+    d.addEventListener('close', () => { if (d._trigger?.isConnected) d._trigger.focus(); });
     return d;
   };
 
-  const askConfirm = (msg, danger) => new Promise((resolve) => {
+  const askConfirm = (msg, danger, title, action, trigger) => new Promise((resolve) => {
     if (!dlgEl) dlgEl = buildDialog();
     dlgEl.querySelector('.confirm-text').textContent = msg;
+    dlgEl.querySelector('.confirm-title').textContent = title || '请确认操作';
     const okBtn = dlgEl.querySelector('[data-act="ok"]');
     okBtn.className = danger ? 'btn btn-danger' : 'btn btn-primary';
-    okBtn.textContent = danger ? '确认删除' : '确认';
+    okBtn.textContent = action || '确认';
     dlgEl._resolve = resolve;
+    dlgEl._trigger = trigger;
     dlgEl.showModal();
-    okBtn.focus();
+    dlgEl.querySelector('[data-act="cancel"]').focus();
   });
 
 
   // 选择文件后立即提交（导入 CSV）——CSP 禁内联 onchange
   document.querySelectorAll('input[type=file][data-upload-submit]').forEach((inp) => {
-    inp.addEventListener('change', () => { if (inp.files.length) inp.form.submit(); });
+    inp.addEventListener('change', () => { if (inp.files.length) inp.form.requestSubmit(); });
   });
   // 提交前拦截：data-confirm 可放在提交按钮上（兼容 formaction）或表单上
   document.addEventListener('submit', (e) => {
@@ -67,12 +99,15 @@
     e.preventDefault();
     const danger = !!(btn && (btn.classList.contains('btn-danger') ||
       btn.classList.contains('chip-danger'))) || e.target.dataset.confirmDanger === '1';
-    askConfirm(msg, danger).then((yes) => {
+    askConfirm(msg, danger, btn?.dataset.confirmTitle, btn?.dataset.confirmAction,
+               btn || document.activeElement).then((yes) => {
       if (!yes) return;
       const form = e.target;
       if (btn && btn.getAttribute('formaction')) {
+        form._originalAction = form.action;
         form.action = btn.getAttribute('formaction');
       }
+      markSubmitting(form, '正在处理，请稍候…');
       form.submit();          // 直接提交，不再触发 submit 事件
     });
   });
@@ -83,7 +118,16 @@
     const target = el.closest && el.closest('[data-autosubmit]');
     if (!target) return;
     const form = target.tagName === 'FORM' ? target : target.form;
-    if (form) form.submit();
+    if (form) form.requestSubmit();
+  });
+  document.addEventListener('submit', (e) => {
+    if (e.defaultPrevented) return;
+    const form = e.target;
+    // 备份下载不会离开页面，不把下载表单保持为忙碌状态。
+    if (form.matches('form.dev-pick-body') || new URL(form.action).pathname === '/admin/backup'
+        || (form.method || '').toLowerCase() !== 'post') return;
+    if (form.getAttribute('aria-busy') === 'true') { e.preventDefault(); return; }
+    markSubmitting(form, form.matches('[data-autosubmit]') ? '正在保存记录归属…' : '正在提交，请稍候…');
   });
 
   // 用户菜单：点击菜单外任意处收起（details 不会自动关闭）
@@ -125,8 +169,15 @@
 
   // 指标卡「?」：点击/回车弹出计算方法说明（全局共享一个浮层，点别处/滚动关闭）
   let tipEl = null;
-  const hideTip = () => { if (tipEl) { tipEl.remove(); tipEl = null; } };
+  const hideTip = () => {
+    if (!tipEl) return;
+    tipEl._for?.setAttribute('aria-expanded', 'false');
+    tipEl._for?.removeAttribute('aria-describedby');
+    tipEl.remove(); tipEl = null;
+  };
   const tipLabelOf = (q) => q.dataset.label
+    || q.closest('.metric-shell')?.querySelector('.core-label, .metric-label')?.textContent
+    || q.closest('.field')?.querySelector('label')?.textContent
     || (q.closest('.is-metric') && q.closest('.is-metric').dataset.label)
     || (q.closest('.core-card, .metric')?.querySelector('.core-label, .metric-label')?.textContent)
     || '说明';
@@ -136,18 +187,24 @@
     hideTip();
     tipEl = document.createElement('div');
     tipEl.className = 'tip-pop';
+    tipEl.id = 'metric-explanation';
+    tipEl.setAttribute('role', 'note');
     tipEl._for = q;
+    q.setAttribute('aria-expanded', 'true');
+    q.setAttribute('aria-describedby', tipEl.id);
     const b = document.createElement('b');
     b.textContent = tipLabelOf(q);
     tipEl.appendChild(b);
     tipEl.appendChild(document.createTextNode(q.dataset.tip || ''));
     document.body.appendChild(tipEl);
+    announce((tipLabelOf(q) || '说明') + '：' + (q.dataset.tip || ''));
     const r = q.getBoundingClientRect();
     const pw = tipEl.offsetWidth, ph = tipEl.offsetHeight;
     let x = r.right + window.scrollX + 8;
     if (x + pw > window.scrollX + document.documentElement.clientWidth - 8) {
       x = r.left + window.scrollX - pw - 8;
     }
+    x = Math.max(window.scrollX + 8, x);
     let y = r.top + window.scrollY - 6;
     y = Math.max(window.scrollY + 4,
                  Math.min(y, window.scrollY + window.innerHeight - ph - 4));
@@ -163,7 +220,7 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { hideTip(); return; }
     const q = e.target.closest && e.target.closest('.qmark');
-    if (q && (e.key === 'Enter' || e.key === ' ')) {
+    if (q && q.tagName !== 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault(); e.stopPropagation(); toggleTip(q);
     }
   });
@@ -199,13 +256,50 @@
     const allBox = bindForm.querySelector('[data-dev-all]');
     const memberBoxes = [...bindForm.querySelectorAll('input[name="member_id"]')];
     const sumEl = document.querySelector('[data-pick-sum]');
+    const feedback = document.getElementById('binding-feedback');
+    const retry = document.querySelector('[data-binding-retry]');
+    let queued = null, saving = false;
     const summary = () => {
       if (allBox.checked) return '全部成员';
       const names = memberBoxes.filter((b) => b.checked)
         .map((b) => b.closest('label').querySelector('span').textContent.trim());
-      return names.length ? names.join('、') : '未绑定';
+      return names.length ? names.join('、') : '不设置优先成员';
     };
-    bindForm.addEventListener('change', async (e) => {
+    const save = async () => {
+      if (saving || !queued) return;
+      saving = true;
+      bindForm.setAttribute('aria-busy', 'true');
+      if (retry) retry.hidden = true;
+      while (queued) {
+        const job = queued;
+        queued = null;
+        if (feedback) feedback.textContent = '正在保存…';
+        announce('正在保存优先匹配成员…');
+        try {
+          const res = await fetch(bindForm.action, {
+            method: 'POST', body: job.data, credentials: 'same-origin',
+            headers: { Accept: 'application/json' },
+          });
+          if (res.redirected || !res.ok) throw new Error('save failed');
+          const result = await res.json();
+          if (!result.ok) throw new Error('save failed');
+          if (sumEl) sumEl.textContent = job.summary;
+          if (!queued) {
+            if (feedback) feedback.textContent = '已保存';
+            announce('优先匹配成员已保存：' + job.summary);
+          }
+        } catch (err) {
+          queued = queued || job;
+          if (feedback) feedback.textContent = '未能确认保存结果，当前选择已保留，请重试。';
+          if (retry) retry.hidden = false;
+          announce('未能确认保存结果。当前选择已保留，可以重试；登录过期时请重新登录。', true);
+          break;
+        }
+      }
+      saving = false;
+      bindForm.removeAttribute('aria-busy');
+    };
+    bindForm.addEventListener('change', (e) => {
       if (e.target === allBox) {
         // 勾「全部成员」→ 单人框清空并置灰；取消 → 可逐个选，也可以一个都不选
         memberBoxes.forEach((b) => {
@@ -216,16 +310,11 @@
         allBox.checked = false;
         memberBoxes.forEach((b) => { b.disabled = false; });
       }
-      if (sumEl) sumEl.textContent = summary();
-      try {
-        const res = await fetch(bindForm.action, {
-          method: 'POST', body: new FormData(bindForm), credentials: 'same-origin',
-        });
-        if (!res.ok) location.reload();
-      } catch (err) {
-        location.reload();
-      }
+      queued = { data: new FormData(bindForm), summary: summary() };
+      save();
     });
+    bindForm.addEventListener('submit', (e) => { e.preventDefault(); queued = { data: new FormData(bindForm), summary: summary() }; save(); });
+    if (retry) retry.addEventListener('click', save);
   }
 
   /* ---------- 成员表单：出生日期 → 周岁提示 ---------- */
@@ -275,12 +364,12 @@
         const d = new Date(); d.setDate(d.getDate() - days);
         return d.toISOString().slice(0, 10);
       })() : '';
-      return DATA.filter(p => p[key] !== null && p[key] !== undefined && (!cut || p.d >= cut));
+      return (DATA || []).filter(p => p[key] !== null && p[key] !== undefined && (!cut || p.d >= cut));
     }
 
     function draw() {
       const card = allTriggers.find(c => c.dataset.key === current);
-      const unit = card ? card.dataset.unit : '';
+      const unit = card ? card.dataset.unit : 'kg';
       const label = card ? card.dataset.label : '体重';
       const verdict = card ? (card.dataset.verdict || '') : '';
       const pts = series(current);
@@ -288,6 +377,28 @@
       elVerdict.textContent = verdict;
       elVerdict.className = 'chart-verdict' + (card ? ' lv-' + (card.className.match(/lv-(\w+)/) || [])[1] : '');
       elNow.textContent = pts.length ? fmt(pts[pts.length - 1][current], unit) : '';
+      const dataBody = document.getElementById('trend-data-body');
+      const dataLabel = document.getElementById('trend-data-label');
+      if (dataLabel) dataLabel.textContent = label + (unit ? `（${unit}）` : '');
+      if (dataBody) {
+        dataBody.replaceChildren();
+        pts.forEach((point) => {
+          const row = document.createElement('tr');
+          [point.t, fmt(point[current], unit)].forEach((value) => {
+            const cell = document.createElement('td'); cell.textContent = value; row.appendChild(cell);
+          });
+          const cell = document.createElement('td');
+          const link = document.createElement('a');
+          link.textContent = '查看本次'; link.href = `/m/${trendBox.dataset.member}/r/${point.rid}`;
+          link.setAttribute('aria-label', `查看 ${point.t} 的称重`);
+          cell.appendChild(link); row.appendChild(cell); dataBody.appendChild(row);
+        });
+        if (!pts.length) {
+          const row = document.createElement('tr'), cell = document.createElement('td');
+          cell.colSpan = 3; cell.textContent = '当前范围没有可显示的数据';
+          row.appendChild(cell); dataBody.appendChild(row);
+        }
+      }
 
       stage.innerHTML = '';
       if (pts.length < 2) {
@@ -471,8 +582,11 @@
     trendBox.querySelectorAll('.seg').forEach(btn => {
       btn.addEventListener('click', () => {
         days = Number(btn.dataset.days);
-        trendBox.querySelectorAll('.seg').forEach(b => b.classList.toggle('is-on', b === btn));
+        trendBox.querySelectorAll('.seg').forEach(b => {
+          b.classList.toggle('is-on', b === btn); b.setAttribute('aria-pressed', String(b === btn));
+        });
         draw();
+        announce('已显示 ' + (btn.textContent || '').trim() + '的趋势数据');
       });
     });
 
@@ -482,20 +596,29 @@
       rz = setTimeout(draw, 160);
     });
 
-    fetch(trendBox.dataset.src, { credentials: 'same-origin' })
+    const loadTrend = () => {
+      stage.setAttribute('aria-busy', 'true');
+      return fetch(trendBox.dataset.src, { credentials: 'same-origin' })
       .then(r => r.json())
       .then(j => {
         if (!j.ok) throw new Error('bad payload');
         DATA = j.points || [];
-        selectCard('weight');          // 默认体重趋势，不预选任何指标卡
+        draw();
       })
       .catch((err) => {
         console.error('[trend] 加载或绘制失败', err);
         const p = document.createElement('p');
-        p.textContent = '趋势加载失败，刷新后重试';
+        p.textContent = '趋势加载失败，请重试。';
         stage.innerHTML = '';
         stage.appendChild(p);
-      });
+        const retry = document.createElement('button'); retry.type = 'button';
+        retry.className = 'btn btn-ghost'; retry.textContent = '重试加载趋势';
+        retry.addEventListener('click', () => { retry.disabled = true; loadTrend(); });
+        stage.appendChild(retry);
+        announce('趋势加载失败，可以重试。', true);
+      }).finally(() => stage.setAttribute('aria-busy', 'false'));
+    };
+    loadTrend();
   }
 
   /* ---------- 体重记录：换页 / 每页条数 / 排序 / 列切换 —— 局部刷新，不跳回页顶 ---------- */
@@ -512,6 +635,8 @@
     const load = (url, push) => {
       if (!url || busy) return;
       busy = true;
+      recWrap.setAttribute('aria-busy', 'true');
+      announce('正在加载记录…');
       const focusId = document.activeElement && recWrap.contains(document.activeElement)
         ? document.activeElement.id : '';
       fade('0.35');
@@ -528,9 +653,14 @@
             if (again) again.focus();
           }
           fade('1');
+          if (focusId !== 'rs') {
+            const title = recWrap.querySelector('.rec-count');
+            if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
+          }
+          announce('记录已更新');
         })
         .catch(() => { location.href = url; })   // 兜底：整页跳转，功能不丢
-        .then(() => { busy = false; });
+        .then(() => { busy = false; recWrap.setAttribute('aria-busy', 'false'); });
     };
 
     document.addEventListener('change', (e) => {

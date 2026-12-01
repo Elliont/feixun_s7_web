@@ -19,9 +19,9 @@
       </div>
     </div>
 
-    {% if err == 1 %}<div class="form-error">用户名需 2–32 个字符</div>{% endif %}
-    {% if err == 2 %}<div class="form-error">密码至少 8 位</div>{% endif %}
-    {% if err == 3 %}<div class="form-error">两次输入的密码不一致</div>{% endif %}
+    {% if err == 1 %}<div class="form-error" role="alert" tabindex="-1" data-focus-error>用户名需 2–32 个字符</div>{% endif %}
+    {% if err == 2 %}<div class="form-error" role="alert" tabindex="-1" data-focus-error>密码至少 8 位</div>{% endif %}
+    {% if err == 3 %}<div class="form-error" role="alert" tabindex="-1" data-focus-error>两次输入的密码不一致</div>{% endif %}
 
     <div class="field">
       <label for="username">用户名</label>

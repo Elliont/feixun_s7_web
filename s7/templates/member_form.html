@@ -15,7 +15,7 @@
   <input type="hidden" name="back" value="{{ back or '/' }}">
   {% if member %}<input type="hidden" name="id" value="{{ member.id }}">{% endif %}
 
-  {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+  {% if error %}<div class="form-error" role="alert" tabindex="-1" data-focus-error>{{ error }}</div>{% endif %}
 
   <div class="form-grid">
     <div class="field">
@@ -26,8 +26,8 @@
     </div>
 
     <div class="field">
-      <label>性别</label>
-      <div class="segmented">
+      <span id="sex-label" class="field-label-text">性别</span>
+      <div class="segmented" role="group" aria-labelledby="sex-label">
         <label>
           <input type="radio" name="sex" value="male" {% if form.sex == "male" %}checked{% endif %}>
           <span>男</span>
@@ -49,36 +49,37 @@
     <div class="field">
       <label for="height_cm">身高</label>
       <div class="stepper" data-step="1" data-min="100" data-max="220">
-        <button type="button" data-minus aria-label="减少">−</button>
+        <button type="button" data-minus aria-label="减少身高">−</button>
         <input id="height_cm" name="height_cm" type="number" inputmode="numeric"
                min="100" max="220" value="{{ form.height_cm }}">
         <span class="unit">cm</span>
-        <button type="button" data-plus aria-label="增加">+</button>
+        <button type="button" data-plus aria-label="增加身高">+</button>
       </div>
     </div>
 
     <div class="field">
-      <label for="goal_start">体重</label>
+      <label for="goal_start">目标起始体重（可选）</label>
       <div class="stepper" data-step="0.1" data-min="20" data-max="300" data-optional="1">
-        <button type="button" data-minus aria-label="减少">−</button>
+        <button type="button" data-minus aria-label="减少目标起始体重">−</button>
         <input id="goal_start" name="goal_start" type="number" step="0.1"
                inputmode="decimal" min="20" max="300" placeholder="不填"
+               aria-describedby="goal-start-hint"
                value="{{ '%.1f'|format(goal.start) if goal and goal.start is not none else '' }}">
         <span class="unit">kg</span>
-        <button type="button" data-plus aria-label="增加">+</button>
+        <button type="button" data-plus aria-label="增加目标起始体重">+</button>
       </div>
-      <div class="field-hint">不填按最近一次称重</div>
+      <div class="field-hint" id="goal-start-hint">仅用于目标进度，不会新增称重记录。留空时沿用已设起点；新目标按最近称重，没有记录则等待首次称重。</div>
     </div>
 
     <div class="field" id="goal">
       <label for="goal_target">目标体重</label>
       <div class="stepper" data-step="0.1" data-min="20" data-max="300" data-optional="1">
-        <button type="button" data-minus aria-label="减少">−</button>
+        <button type="button" data-minus aria-label="减少目标体重">−</button>
         <input id="goal_target" name="goal_target" type="number" step="0.1"
                inputmode="decimal" min="20" max="300" placeholder="不设"
                value="{{ '%.1f'|format(goal.target) if goal else '' }}">
         <span class="unit">kg</span>
-        <button type="button" data-plus aria-label="增加">+</button>
+        <button type="button" data-plus aria-label="增加目标体重">+</button>
       </div>
       <div class="field-hint">留空表示不设</div>
     </div>
@@ -89,7 +90,8 @@
     <a class="btn btn-ghost" href="{{ back if back and back != '/' else '/members' }}">取消</a>
     {% if member %}
     <button class="btn btn-danger" type="submit" formaction="/members/{{ member.id }}/delete"
-            data-confirm="确定停用「{{ member.name }}」？历史数据会保留。">停用</button>
+            data-confirm="确定停用「{{ member.name }}」？历史数据会保留，之后可重新启用。"
+            data-confirm-title="停用成员" data-confirm-action="停用" formnovalidate>停用</button>
     {% endif %}
   </div>
 </form>

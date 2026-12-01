@@ -12,7 +12,7 @@
 <div class="banner banner-info"><b>已保存</b>档案修改立即生效，历史数据会按新参数重新计算。</div>
 {% endif %}
 {% if deleted %}
-<div class="banner banner-warn"><b>已删除</b>该成员不再参与归属，历史数据保留。</div>
+<div class="banner banner-warn" role="status"><b>已停用</b>该成员不再参与自动分配，历史数据保留。</div>
 {% endif %}
 
 <div class="members">
@@ -39,7 +39,8 @@
       <form method="post" action="/members/{{ m.id }}/delete" style="flex:1">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <button class="chip chip-ghost btn-block" type="submit"
-                data-confirm="删除「{{ m.name }}」？历史数据会保留，但不再参与自动分配。">删除</button>
+                data-confirm="停用「{{ m.name }}」？历史数据保留，之后可重新启用。"
+                data-confirm-title="停用成员" data-confirm-action="停用">停用</button>
       </form>
     </div>
   </article>
@@ -53,7 +54,7 @@
 
 {% if inactive %}
 <div class="section-head">
-  <h2 class="section-title">已删除</h2>
+  <h2 class="section-title">已停用成员</h2>
 </div>
 <div class="pending-list">
   {% for m in inactive %}
@@ -66,7 +67,7 @@
     <div class="header-spacer"></div>
     <form method="post" action="/members/{{ m.id }}/restore">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      <button class="chip" type="submit">恢复</button>
+      <button class="chip" type="submit">重新启用</button>
     </form>
   </div>
   {% endfor %}

@@ -30,21 +30,23 @@
 
   {% if sel %}
   <details class="dev-del">
-    <summary class="chip chip-danger">删除设备</summary>
+    <summary class="chip chip-danger">移除设备</summary>
     <div class="dev-del-body">
       <form method="post" action="/device/delete">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="mac" value="{{ sel.mac }}">
         <input type="hidden" name="mode" value="keep">
         <button class="btn btn-ghost btn-sm btn-block" type="submit"
-                data-confirm="移除「{{ sel.name }}」但保留它的称重数据？数据仍在「称重记录」里，这台秤下次有新数据时会重新出现。">仅移除设备（保留数据）</button>
+                data-confirm="移除「{{ sel.name }}」但保留它的称重数据？数据仍在「称重记录」里，这台秤下次有新数据时会重新出现。"
+                data-confirm-title="移除设备" data-confirm-action="移除并保留记录">仅移除设备（保留数据）</button>
       </form>
       <form method="post" action="/device/delete">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="mac" value="{{ sel.mac }}">
         <input type="hidden" name="mode" value="purge">
         <button class="btn btn-danger btn-sm btn-block" type="submit"
-                data-confirm="移除「{{ sel.name }}」并永久删除它全部的称重记录？此操作不进回收站，不可恢复。">移除并删除称重数据</button>
+                data-confirm="移除「{{ sel.name }}」并永久删除它全部的称重记录？此操作不进回收站，不可恢复。"
+                data-confirm-title="永久删除设备记录" data-confirm-action="永久删除记录">移除并删除称重数据</button>
       </form>
     </div>
   </details>
@@ -63,7 +65,7 @@
 {% if sel %}
 <div class="dev-grid">
   <div class="card dev-cell">
-    <div class="dev-k">最后连接 / 心跳</div>
+    <div class="dev-k">上次通信</div>
     <div class="dev-v num">{{ sel.last_seen or "—" }}</div>
   </div>
   <div class="card dev-cell">
@@ -76,13 +78,13 @@
   </div>
 
   <div class="card dev-cell">
-    <div class="dev-k">绑定设备</div>
+    <div class="dev-k">优先匹配成员</div>
     <details class="dev-pick">
       <summary class="dev-pick-sum">
         <span data-pick-sum>
           {%- if sel.all -%}全部成员
           {%- elif sel.bound -%}{% for m in members if m.id in sel.bound %}{{ m.name }}{% if not loop.last %}、{% endif %}{% endfor %}
-          {%- else -%}未绑定
+          {%- else -%}不设置优先成员
           {%- endif -%}
         </span>
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
@@ -107,8 +109,12 @@
           </label>
           {% endfor %}
         </div>
+        <p class="save-feedback" id="binding-feedback"></p>
+        <button type="button" class="chip" data-binding-retry hidden>重试保存</button>
+        <noscript><button type="submit" class="btn btn-primary btn-sm">保存匹配成员</button></noscript>
       </form>
     </details>
+    <p class="field-hint">匹配不到时仍会尝试其他家庭成员。</p>
   </div>
 </div>
 {% endif %}
@@ -123,9 +129,9 @@
 <div class="card">
   <ol class="steps">
     <li>手机连到 <b>2.4G</b> WiFi</li>
-    <li>打开「<b>韭菜配网</b>」App，填写 WiFi 密码与服务器地址 <code>{{ self_ip }}</code></li>
-    <li>轻按秤上的 RESET，屏幕显示 <code>@</code> 闪烁</li>
-    <li>点开始配网，看到「✅ 配网完成」后上秤称一次</li>
+    <li>打开「<b>韭菜配网</b>」App，填写 Wi-Fi 密码与服务器的局域网 IP、称重上传端口{% if self_ip %}：<code>{{ self_ip }}</code>{% endif %}。上传端口与网页端口不同。</li>
+    <li>让秤进入配网状态，确认屏幕上的 <code>@</code> 闪烁</li>
+    <li>秤确认服务器配置后，上秤称一次，再在网页确认记录已出现</li>
   </ol>
   <p class="field-hint">配网只需一次；换路由器或恢复出厂设置后需重新配。</p>
 </div>

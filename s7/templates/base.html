@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/static/app.css?v={{ asset_ver }}">
 </head>
 <body>
+<a class="skip-link" href="#main-content">跳到主要内容</a>
 <header class="header">
   <div class="header-inner">
     <a class="brand" href="/">
@@ -24,10 +25,10 @@
     </a>
     {% set path = request.url.path %}
     {% if path not in ('/login', '/setup') %}
-    <nav class="nav">
-      <a href="/" {% if path == '/' %}class="active"{% endif %}>总览</a>
-      <a href="/family" {% if path == '/family' or path.startswith('/m/') %}class="active"{% endif %}>家庭成员</a>
-      <a href="/records" {% if path.startswith('/records') %}class="active"{% endif %}>称重记录</a>
+    <nav class="nav" aria-label="主要导航">
+      <a href="/" {% if path == '/' %}class="active" aria-current="page"{% endif %}>总览</a>
+      <a href="/family" {% if path == '/family' or path.startswith('/m/') %}class="active" aria-current="page"{% endif %}>家庭成员</a>
+      <a href="/records" {% if path.startswith('/records') %}class="active" aria-current="page"{% endif %}>称重记录</a>
     </nav>
     {% endif %}
     <div class="header-spacer"></div>
@@ -51,7 +52,8 @@
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="main-content" tabindex="-1">
+  {% if notice %}<div class="banner {{ 'banner-warn' if notice_error else 'banner-ok' }}" role="status" data-server-notice>{{ notice }}</div>{% endif %}
   {% if dev_noauth %}
   <div class="banner banner-bad">
     <b>调试模式</b>：未启用登录认证，请勿在此状态下暴露到公网。
@@ -62,6 +64,7 @@
 
   <p class="footer">韭菜称重 v{{ version }}</p>
 </main>
+<div id="app-status" class="app-status" role="status" aria-live="polite" aria-atomic="true"></div>
 <script src="/static/app.js?v={{ asset_ver }}"></script>
 </body>
 </html>

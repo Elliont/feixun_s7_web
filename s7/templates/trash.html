@@ -14,7 +14,8 @@
     <form class="inline-form" method="post" action="/trash/empty">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <button class="btn btn-danger" type="submit"
-              data-confirm="清空回收站？{{ rows|length }} 条记录会被立刻彻底删除，无法恢复。">清空回收站</button>
+              data-confirm="清空回收站？{{ rows|length }} 条记录会被立刻彻底删除，无法恢复。"
+              data-confirm-title="清空回收站" data-confirm-action="彻底删除全部记录">清空回收站</button>
     </form>
     {% endif %}
     <a class="btn btn-ghost" href="/records">所有记录</a>
@@ -51,7 +52,8 @@
           <form method="post" action="/trash/{{ r.trash_id }}/delete" class="inline-form">
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <button class="chip chip-xs chip-danger" type="submit"
-                    data-confirm="彻底删除这条 {{ '%.1f'|format(r.weight) }} kg 的记录？不可恢复。">彻底删除</button>
+                    data-confirm="彻底删除这条 {{ '%.1f'|format(r.weight) }} kg 的记录？不可恢复。"
+                    data-confirm-title="彻底删除记录" data-confirm-action="彻底删除">彻底删除</button>
           </form>
         </td>
       </tr>
