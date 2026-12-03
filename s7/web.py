@@ -196,7 +196,7 @@ def _save_goal(member_id: int, target: str, start: str = "") -> None:
         try:
             s = float(raw_start)
             if 20 <= s <= 300:
-                start_val = round(s, 1)
+                start_val = round(s, 2)
         except ValueError:
             start_val = None
     if start_val is None:                        # 没填就用当前体重当起点
@@ -362,7 +362,7 @@ def member_detail(request: Request, member_id: int, rp: int = 1, rs: int = 10,
         return {"id": r["id"],
                 "measured_at": r["measured_at"][:16].replace("T", " "),
                 "time": r["measured_at"],
-                "weight": round(w, 1),
+                "weight": round(w, 2),
                 "bfr": c.get("body_fat_percent"), "bmi": c.get("bmi"),
                 "vfr": c.get("visceral_level"), "muscle": c.get("muscle_kg"),
                 "water": c.get("water_percent"), "score": c.get("body_score"),
@@ -417,8 +417,8 @@ def member_detail(request: Request, member_id: int, rp: int = 1, rs: int = 10,
         cards=grading.cards(comp, comp_age, male),
         delta_last=delta_last, avg7=avg7, delta_avg=delta_avg,
         spark=spark,
-        spark_min=round(min(r["weight_centi_kg"] for r in series) / 100.0, 1) if series else None,
-        spark_max=round(max(r["weight_centi_kg"] for r in series) / 100.0, 1) if series else None,
+        spark_min=round(min(r["weight_centi_kg"] for r in series) / 100.0, 2) if series else None,
+        spark_max=round(max(r["weight_centi_kg"] for r in series) / 100.0, 2) if series else None,
         goal=_goal_view(member_id, weight),
         rec_rows=rec_rows, rec_total=total_rec, rec_page=rp, rec_pages=pages_rec,
         rec_size=rs, rec_cols=chosen, cols=cols,
@@ -444,7 +444,7 @@ def member_series(member_id: int, days: int = 365):
         points.append({
             "t": r["measured_at"][:16].replace("T", " "),
             "d": r["measured_at"][:10],
-            "weight": round(w, 1),
+            "weight": round(w, 2),
             "rid": r["id"],
             "bmi": c.get("bmi"),
             "bfr": c.get("body_fat_percent"),

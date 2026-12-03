@@ -240,7 +240,7 @@ def _record_rows(rows, members_by_id):
                                   at=bodycomp.date_of_iso(r["measured_at"]))
         out.append({
             "id": r["id"], "measured_at": r["measured_at"][:16].replace("T", " "),
-            "weight": round(w, 1), "member": m["name"] if m else None,
+            "weight": round(w, 2), "member": m["name"] if m else None,
             "member_id": r["member_id"], "imp": r["impedance_used_ohm"] or 0,
             "bfr": comp.get("body_fat_percent"), "bmi": comp.get("bmi"),
             "visceral": comp.get("visceral_level"), "score": comp.get("body_score"),
@@ -515,7 +515,7 @@ def register(app: FastAPI) -> None:
         return {"trash_id": r["trash_id"], "orig_id": r["id"],
                 "measured_at": str(r["measured_at"])[:16].replace("T", " "),
                 "member_id": r["member_id"],
-                "weight": round(r["weight_centi_kg"] / 100.0, 1),
+                "weight": round(r["weight_centi_kg"] / 100.0, 2),
                 "deleted_at": t.strftime("%Y-%m-%d %H:%M"),
                 "left": max(0, db.TRASH_DAYS - (now - t).days)}
 
@@ -889,7 +889,7 @@ def register(app: FastAPI) -> None:
                                    at=bodycomp.date_of_iso(r["measured_at"]))
             writer.writerow([_cell(x) for x in [
                 r["measured_at"][:16].replace("T", " "), m["name"] if m else "待分配",
-                round(w, 1), r["impedance_used_ohm"] or "", c.get("bmi", ""),
+                f"{w:.2f}", r["impedance_used_ohm"] or "", c.get("bmi", ""),
                 c.get("body_fat_percent", ""), c.get("fat_mass_kg", ""),
                 c.get("lbm_kg", ""), c.get("muscle_kg", ""), c.get("skeletal_muscle_kg", ""),
                 c.get("water_percent", ""), c.get("protein_kg", ""),

@@ -34,7 +34,7 @@
 <!-- 主数字 + 目标环 -->
 <div class="hero">
   <div class="hero-main">
-    <div class="hero-value num">{{ "%.1f"|format(weight) }}<span>kg</span></div>
+    <div class="hero-value num">{{ "%.2f"|format(weight) }}<span>kg</span></div>
     <div class="hero-sub">
       <span>{{ "男" if male else "女" }} · {{ m.age }} 岁 · {{ m.height_cm }} cm</span>
       {% if comp.has_body_fat and comp.body_type %}<span class="hero-type">{{ comp.body_type }}</span>{% endif %}
@@ -42,10 +42,10 @@
     <div class="hero-meta">
       {{ latest.measured_at[:16].replace("T", " ") }} 称重
       {% if delta_last is not none %}
-        · 较上次 <b class="{{ 'down' if delta_last < 0 else ('up' if delta_last > 0 else '') }} num">{{ "%+.1f"|format(delta_last) }} kg</b>
+        · 较上次 <b class="{{ 'down' if delta_last < 0 else ('up' if delta_last > 0 else '') }} num">{{ "%+.2f"|format(delta_last) }} kg</b>
       {% endif %}
       {% if delta_avg is not none %}
-        · 较 7 日均值 <b class="{{ 'down' if delta_avg < 0 else ('up' if delta_avg > 0 else '') }} num">{{ "%+.1f"|format(delta_avg) }} kg</b>
+        · 较 7 日均值 <b class="{{ 'down' if delta_avg < 0 else ('up' if delta_avg > 0 else '') }} num">{{ "%+.2f"|format(delta_avg) }} kg</b>
       {% endif %}
     </div>
 
@@ -83,12 +83,12 @@
       </span>
     </span>
     <div class="hero-goal-text">
-      <div class="goal-target num">目标 {{ "%.1f"|format(goal.target) }} kg
+      <div class="goal-target num">目标 {{ "%.2f"|format(goal.target) }} kg
         <a class="goal-edit" href="/members/{{ m.id }}#goal">编辑</a></div>
       {% if goal.done %}
         <div class="ok-text">目标已达成</div>
       {% else %}
-        <div class="goal-remain num">还差 {{ "%.1f"|format(goal.remain) }} kg</div>
+        <div class="goal-remain num">还差 {{ "%.2f"|format(goal.remain) }} kg</div>
         {% if goal.eta %}<div class="goal-eta num">按当前趋势约 {{ goal.eta }} 天</div>
         {% elif goal.eta_note %}<div class="goal-eta">{{ goal.eta_note }}</div>{% endif %}
       {% endif %}
@@ -258,7 +258,7 @@
             <td class="nowrap num">{{ r.measured_at }}</td>
             {% for c in cols if c.on %}
             <td class="num">
-              {%- if c.key == 'weight' -%}<b>{{ "%.1f"|format(r.weight) }}</b> kg
+              {%- if c.key == 'weight' -%}<b>{{ "%.2f"|format(r.weight) }}</b> kg
               {%- elif not r.has_fat and c.key not in ('bmi', 'score') -%}—
               {%- elif c.key == 'bfr' -%}{{ r.bfr }}%
               {%- elif c.key == 'bmi' -%}{{ r.bmi or "—" }}
@@ -276,7 +276,7 @@
                   <input type="hidden" name="csrf" value="{{ csrf }}">
                   <input type="hidden" name="back" value="/m/{{ m.id }}?rs={{ rec_size }}&{{ rec_qs }}">
                   <button class="chip chip-xs chip-danger" type="submit"
-                          data-confirm="将这条 {{ '%.1f'|format(r.weight) }} kg 的记录移入回收站？14 天内可还原。"
+                          data-confirm="将这条 {{ '%.2f'|format(r.weight) }} kg 的记录移入回收站？14 天内可还原。"
                           data-confirm-title="移入回收站" data-confirm-action="移入回收站">移入回收站</button>
                 </form>
               </span>

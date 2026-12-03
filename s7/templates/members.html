@@ -29,7 +29,7 @@
     </div>
 
     <div class="mini" style="margin-top:2px">
-      <div><em>最新体重</em><strong>{{ (m.weight_kg ~ " kg") if m.weight_kg else "—" }}</strong></div>
+      <div><em>最新体重</em><strong>{{ ("%.2f"|format(m.weight_kg) ~ " kg") if m.weight_kg else "—" }}</strong></div>
       <div><em>记录数</em><strong>{{ m.count }}</strong></div>
       <div><em>最后称重</em><strong style="font-size:13px">{{ m.last_human }}</strong></div>
     </div>

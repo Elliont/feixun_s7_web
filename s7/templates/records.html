@@ -121,7 +121,7 @@
             </td>
             {% for c in cols if c.on %}
             <td class="num">
-              {%- if c.key == 'weight' -%}<b>{{ r.weight }}</b> kg
+              {%- if c.key == 'weight' -%}<b>{{ '%.2f'|format(r.weight) }}</b> kg
               {%- elif c.key == 'bfr' -%}{{ (r.bfr ~ "%") if r.has_fat else "—" }}
               {%- elif c.key == 'bmi' -%}{{ r.bmi or "—" }}
               {%- elif c.key == 'visceral' -%}{{ r.visceral if r.has_fat else "—" }}
@@ -139,7 +139,7 @@
                 <form method="post" action="/measurements/{{ r.id }}/assign" class="inline-form" data-autosubmit>
                   <input type="hidden" name="csrf" value="{{ csrf }}">
                   <input type="hidden" name="back" value="/records?page={{ page }}&{{ base_qs }}">
-                  <select class="select select-sm" name="member_id" aria-label="更改 {{ r.measured_at }} {{ r.weight }} kg 记录的所属成员">
+                  <select class="select select-sm" name="member_id" aria-label="更改 {{ r.measured_at }} {{ '%.2f'|format(r.weight) }} kg 记录的所属成员">
                     <option value="">待分配</option>
                     {% for m in members %}
                     <option value="{{ m.id }}" {% if r.member_id == m.id %}selected{% endif %}>{{ m.name }}</option>
@@ -151,14 +151,14 @@
                   <input type="hidden" name="back" value="/records?page={{ page }}&{{ base_qs }}">
                   <input type="hidden" name="value" value="{{ 0 if r.excluded else 1 }}">
                   <button class="chip chip-xs" type="submit"
-                          data-confirm="{{ '取消忽略这条 ' ~ r.weight ~ ' kg 的记录？' if r.excluded else '忽略这条 ' ~ r.weight ~ ' kg 的记录？之后可在「已忽略」里找回。' }}"
+                          data-confirm="{{ '取消忽略这条 ' ~ ('%.2f'|format(r.weight)) ~ ' kg 的记录？' if r.excluded else '忽略这条 ' ~ ('%.2f'|format(r.weight)) ~ ' kg 的记录？之后可在「已忽略」里找回。' }}"
                           data-confirm-action="{{ '取消忽略' if r.excluded else '忽略记录' }}">{{ "取消忽略" if r.excluded else "忽略" }}</button>
                 </form>
                 <form method="post" action="/measurements/{{ r.id }}/delete" class="inline-form">
                   <input type="hidden" name="csrf" value="{{ csrf }}">
                   <input type="hidden" name="back" value="/records?page={{ page }}&{{ base_qs }}">
                   <button class="chip chip-xs chip-danger" type="submit"
-                          data-confirm="将这条 {{ r.weight }} kg 的记录移入回收站？14 天内可还原。"
+                          data-confirm="将这条 {{ '%.2f'|format(r.weight) }} kg 的记录移入回收站？14 天内可还原。"
                           data-confirm-title="移入回收站" data-confirm-action="移入回收站">移入回收站</button>
                 </form>
               </span>

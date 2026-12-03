@@ -41,7 +41,7 @@
           {% if r.member_id %}{{ r.member }}
           {% else %}<span class="tag tag-warn">待分配</span>{% endif %}
         </td>
-        <td><b class="num">{{ "%.1f"|format(r.weight) }}</b> kg</td>
+        <td><b class="num">{{ "%.2f"|format(r.weight) }}</b> kg</td>
         <td class="num muted">{{ r.deleted_at }}</td>
         <td class="num">{{ r.left }} 天</td>
         <td class="ta-r">
@@ -52,7 +52,7 @@
           <form method="post" action="/trash/{{ r.trash_id }}/delete" class="inline-form">
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <button class="chip chip-xs chip-danger" type="submit"
-                    data-confirm="彻底删除这条 {{ '%.1f'|format(r.weight) }} kg 的记录？不可恢复。"
+                    data-confirm="彻底删除这条 {{ '%.2f'|format(r.weight) }} kg 的记录？不可恢复。"
                     data-confirm-title="彻底删除记录" data-confirm-action="彻底删除">彻底删除</button>
           </form>
         </td>

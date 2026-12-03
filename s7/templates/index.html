@@ -14,7 +14,7 @@
 <div class="banner banner-warn">
   <b>{{ stats.pending }} 条待分配</b>
   {% if pending %}
-  <span class="num">{{ "%.1f"|format(pending[0].weight_kg) }} kg · {{ pending[0].measured_at[:16].replace("T", " ") }}</span>
+  <span class="num">{{ "%.2f"|format(pending[0].weight_kg) }} kg · {{ pending[0].measured_at[:16].replace("T", " ") }}</span>
   {% endif %}
   <span class="spacer"></span>
   <a href="#pending">去处理 ↓</a>
@@ -78,7 +78,7 @@
       </svg>
     </span>
     <div>
-      <div class="stat-value num">{{ stats.last_weight if stats.last_weight is not none else "—" }}<small>kg</small></div>
+      <div class="stat-value num">{{ '%.2f'|format(stats.last_weight) if stats.last_weight is not none else "—" }}<small>kg</small></div>
       <div class="stat-label">最近一次称重{% if stats.last_weight_at %} · {{ stats.last_weight_at }}{% endif %}</div>
     </div>
   </a>
@@ -122,9 +122,9 @@
 
     {% if m.weight_kg %}
     <div class="member-weight">
-      <span class="weight num">{{ "%.1f"|format(m.weight_kg) }}</span><span class="unit">kg</span>
+      <span class="weight num">{{ "%.2f"|format(m.weight_kg) }}</span><span class="unit">kg</span>
       {% if m.delta is defined and m.delta is not none %}
-      <span class="chip chip-static chip-{{ 'ok' if m.delta < 0 else 'soft' }} num">较上次 {{ "%+.1f"|format(m.delta) }}</span>
+      <span class="chip chip-static chip-{{ 'ok' if m.delta < 0 else 'soft' }} num">较上次 {{ "%+.2f"|format(m.delta) }}</span>
       {% endif %}
     </div>
     <div class="member-foot">
@@ -134,7 +134,7 @@
         {%- elif m.goal and m.goal.done -%}
         <a class="goal-link goal done" href="/members/{{ m.id }}#goal">目标已达成 ✓</a>
         {%- elif m.goal -%}
-        <a class="goal-link goal num" href="/members/{{ m.id }}#goal">距目标 {{ "%.1f"|format(m.goal.delta) }} kg</a>
+        <a class="goal-link goal num" href="/members/{{ m.id }}#goal">距目标 {{ "%.2f"|format(m.goal.delta) }} kg</a>
         {%- else -%}
         <a class="goal-link" href="/members/{{ m.id }}#goal">未设目标 · 去设置 →</a>
         {%- endif -%}
@@ -166,7 +166,7 @@
   {% for p in pending %}
   <div class="pending-item">
     <div>
-      <div class="pending-weight num">{{ "%.1f"|format(p.weight_kg) }} kg</div>
+      <div class="pending-weight num">{{ "%.2f"|format(p.weight_kg) }} kg</div>
       <div class="pending-time">{{ p.measured_at[:16].replace("T", " ") }}</div>
     </div>
     <div class="header-spacer"></div>
@@ -187,7 +187,7 @@
       <input type="hidden" name="value" value="1">
       <input type="hidden" name="back" value="/#pending">
       <button class="chip chip-ghost" type="submit"
-              data-confirm="忽略这条 {{ '%.1f'|format(p.weight_kg) }} kg 的记录？之后可在「所有记录 · 已忽略」里找回。">忽略</button>
+              data-confirm="忽略这条 {{ '%.2f'|format(p.weight_kg) }} kg 的记录？之后可在「所有记录 · 已忽略」里找回。">忽略</button>
     </form>
   </div>
   {% endfor %}
@@ -210,7 +210,7 @@
       {% for r in recent %}
       <tr>
         <td><span class="td-member"><span class="dot" style="--c:{{ r.color }}"></span>{{ r.name }}</span></td>
-        <td><b class="num">{{ "%.1f"|format(r.weight) }}</b> kg</td>
+        <td><b class="num">{{ "%.2f"|format(r.weight) }}</b> kg</td>
         <td class="num {{ r.lv_bfr }}">{{ (r.bfr ~ "%") if r.bfr else "—" }}</td>
         <td class="num {{ r.lv_bmi }}">{{ r.bmi or "—" }}</td>
         <td class="num {{ r.lv_score }}">{{ r.score if r.score is not none else "—" }}</td>
@@ -221,7 +221,7 @@
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <input type="hidden" name="back" value="/">
             <button class="chip chip-xs chip-danger" type="submit"
-                    data-confirm="将这条 {{ '%.1f'|format(r.weight) }} kg 的记录移入回收站？14 天内可还原。"
+                    data-confirm="将这条 {{ '%.2f'|format(r.weight) }} kg 的记录移入回收站？14 天内可还原。"
                     data-confirm-title="移入回收站" data-confirm-action="移入回收站">移入回收站</button>
           </form>
         </td>

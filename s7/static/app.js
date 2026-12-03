@@ -160,7 +160,7 @@
       let v = cur + delta;
       v = Math.max(min, Math.min(max, v));
       // 按步长小数位舍入，避免 60.2 + 0.1 = 60.300000000000004 触发 HTML5 step 校验失败
-      input.value = decimals > 0 ? Number(v.toFixed(decimals)) : Math.round(v);
+      input.value = decimals > 0 ? v.toFixed(decimals) : Math.round(v);
       input.dispatchEvent(new Event('input', { bubbles: true }));
     };
     box.querySelector('[data-minus]').addEventListener('click', () => apply(-step));
@@ -339,7 +339,10 @@
       for (const k in attrs) n.setAttribute(k, attrs[k]);
       return n;
     };
-    const fmt = (v, unit) => unit === '' ? String(v) : v + ' ' + unit;
+    const fmt = (v, unit) => {
+      const value = current === 'weight' ? Number(v).toFixed(2) : String(v);
+      return unit === '' ? value : value + ' ' + unit;
+    };
 
     // Catmull-Rom → cubic Bézier：曲线平滑过每一点，控制点夹在绘图区内防溢出
     function smoothD(xs, ys, top, bottom) {
@@ -411,7 +414,7 @@
 
       const box = stage.getBoundingClientRect();
       const W = Math.max(320, Math.round(box.width || 900)), H = 246;
-      const padL = 46, padR = 16, padT = 14, padB = 26;
+      const padL = current === 'weight' ? 58 : 46, padR = 16, padT = 14, padB = 26;
       const iw = W - padL - padR, ih = H - padT - padB;
 
       const vals = pts.map(p => Number(p[current]));
@@ -442,7 +445,7 @@
       const grid = svgEl('g', { class: 'chart-grid' });
       const axis = svgEl('g', { class: 'chart-axis' });
       const ticks = 4;
-      const digits = (hi - lo) < 6 ? 1 : 0;
+      const digits = current === 'weight' ? 2 : ((hi - lo) < 6 ? 1 : 0);
       for (let i = 0; i <= ticks; i++) {
         const v = lo + (hi - lo) * i / ticks;
         const y = padT + ih * (1 - i / ticks);

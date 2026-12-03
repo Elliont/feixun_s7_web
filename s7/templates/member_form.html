@@ -59,12 +59,12 @@
 
     <div class="field">
       <label for="goal_start">目标起始体重（可选）</label>
-      <div class="stepper" data-step="0.1" data-min="20" data-max="300" data-optional="1">
+      <div class="stepper" data-step="0.01" data-min="20" data-max="300" data-optional="1">
         <button type="button" data-minus aria-label="减少目标起始体重">−</button>
-        <input id="goal_start" name="goal_start" type="number" step="0.1"
+        <input id="goal_start" name="goal_start" type="number" step="0.01"
                inputmode="decimal" min="20" max="300" placeholder="不填"
                aria-describedby="goal-start-hint"
-               value="{{ '%.1f'|format(goal.start) if goal and goal.start is not none else '' }}">
+               value="{{ '%.2f'|format(goal.start) if goal and goal.start is not none else '' }}">
         <span class="unit">kg</span>
         <button type="button" data-plus aria-label="增加目标起始体重">+</button>
       </div>
@@ -73,11 +73,11 @@
 
     <div class="field" id="goal">
       <label for="goal_target">目标体重</label>
-      <div class="stepper" data-step="0.1" data-min="20" data-max="300" data-optional="1">
+      <div class="stepper" data-step="0.01" data-min="20" data-max="300" data-optional="1">
         <button type="button" data-minus aria-label="减少目标体重">−</button>
-        <input id="goal_target" name="goal_target" type="number" step="0.1"
+        <input id="goal_target" name="goal_target" type="number" step="0.01"
                inputmode="decimal" min="20" max="300" placeholder="不设"
-               value="{{ '%.1f'|format(goal.target) if goal else '' }}">
+               value="{{ '%.2f'|format(goal.target) if goal else '' }}">
         <span class="unit">kg</span>
         <button type="button" data-plus aria-label="增加目标体重">+</button>
       </div>

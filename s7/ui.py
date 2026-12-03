@@ -120,7 +120,7 @@ def _member_card(m: dict) -> dict:
             "last_human": _human_since(latest["measured_at"]),
         })
         if prev:
-            card["delta"] = round(weight - prev["weight_centi_kg"] / 100.0, 1)
+            card["delta"] = round(weight - prev["weight_centi_kg"] / 100.0, 2)
         # 三项指标的等级色（v-ok/v-low/v-warn/v-bad），由 grading 判定
         lv = {}
         if comp.get("bmi"):
@@ -149,7 +149,7 @@ def _member_card(m: dict) -> dict:
             prog = 0.0
         else:
             prog = max(0.0, min(100.0, (cur_w - start) / span * 100.0))
-        remain = round((target - cur_w) if gain else (cur_w - target), 1)
+        remain = round((target - cur_w) if gain else (cur_w - target), 2)
         card["goal"] = {
             "target": target,
             "delta": remain,
@@ -178,7 +178,7 @@ def _recent_rows(limit: int = 8) -> list[dict]:
         fat = bool(comp.get("has_body_fat"))
         out.append({
             "id": r["id"], "mid": r["mid"], "name": r["name"], "color": r["color"],
-            "weight": round(w_kg, 1),
+            "weight": round(w_kg, 2),
             "at": r["measured_at"][:16].replace("T", " "),
             "bfr": comp.get("body_fat_percent") if fat else None,
             "bmi": comp.get("bmi"),
@@ -236,7 +236,7 @@ def _today_stats() -> dict:
             "pending": _pending_count(),
             "member_count": len(db.active_members()),
             "last_seen": ("最近称重 " + _human_since(last["measured_at"])) if last else "还没有数据",
-            "last_weight": round(last["weight_centi_kg"] / 100.0, 1) if last else None,
+            "last_weight": round(last["weight_centi_kg"] / 100.0, 2) if last else None,
             "last_weight_at": _human_since(last["measured_at"]) if last else None,
             "last_member_id": last["member_id"] if last else None}
 
@@ -251,7 +251,7 @@ def _member_stats(m) -> dict:
     return {
         **dict(m),
         "age": _age(m),
-        "weight_kg": round(latest["weight_centi_kg"] / 100.0, 1) if latest else None,
+        "weight_kg": round(latest["weight_centi_kg"] / 100.0, 2) if latest else None,
         "count": cnt["n"] if cnt else 0,
         "last_at": (last["measured_at"][:16].replace("T", " ")) if last else None,
         "last_human": _human_since(last["measured_at"]) if last else "—",
@@ -315,7 +315,7 @@ def _goal_view(member_id: int, current: float | None) -> dict | None:
         view["progress"] = 1.0
     elif span != 0:
         view["progress"] = max(0.0, min(1.0, (current - start) / span))
-    view["remain"] = round((target - current) if gain else (current - target), 1)
+    view["remain"] = round((target - current) if gain else (current - target), 2)
     view["done"] = done
     view["gain"] = gain
 
