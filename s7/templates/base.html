@@ -62,7 +62,11 @@
 
   {% block content %}{% endblock %}
 
-  <p class="footer">韭菜称重 v{{ version }}</p>
+  <p class="footer">
+    韭菜称重 v{{ version }} <span aria-hidden="true">·</span>
+    <a href="https://github.com/Elliont/feixun_s7_web" target="_blank" rel="noopener noreferrer"
+       aria-label="GitHub 项目（在新标签页打开）">GitHub 项目</a>
+  </p>
 </main>
 <div id="app-status" class="app-status" role="status" aria-live="polite" aria-atomic="true"></div>
 <script src="/static/app.js?v={{ asset_ver }}"></script>
