@@ -28,6 +28,14 @@
 
 部署完成后让秤称重一次，执行 `docker compose logs -f ingest`，看到 `login -> 称重 ...` 即表示数据已正常上报。
 
+### 镜像版本与发布
+
+Web 版本统一定义在 `s7/__init__.py`，Docker 发布时自动读取同一版本，写入镜像标签及版本信息。例如 Web 为 `0.1.0` 时，发布 `ghcr.io/elliont/feixun_s7_web:0.1.0`，并更新 `latest`。
+
+推送代码、推送 Git 标签和提交 PR 只执行代码检查，不会自动构建或发布镜像。需要发布时，在 GitHub **Actions → build → Run workflow** 中选择 `main` 分支，并勾选“构建并发布 Docker 镜像”。发布新版本前先修改 `s7/__init__.py`；如创建 Git 标签，须与 Web 版本一致（例如 `v0.1.0`）。
+
+清理镜像也需要手动触发：在 **Actions → 清理旧 Docker 镜像 → Run workflow** 中默认只预览，取消“仅预览”后才执行删除。仅清理超过 7 天的无标签旧镜像，保留所有带标签版本及其引用的平台镜像、证明文件。
+
 ## 功能
 
 已实现：

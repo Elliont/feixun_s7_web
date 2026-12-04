@@ -1,0 +1,40 @@
+name: 清理旧 Docker 镜像
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "仅预览，不删除镜像"
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: read
+  packages: write
+
+# 与发布互斥，避免清理期间产生新的镜像引用。
+concurrency:
+  group: ghcr-feixun-s7-web
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: 清理超过 7 天的无标签旧镜像
+        # 固定提交；识别多架构清单，保留仍被使用的平台镜像及证明文件。
+        uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          owner: ${{ github.repository_owner }}
+          package: feixun_s7_web
+          # 匹配全部标签，但不匹配含冒号的 sha256 摘要。
+          exclude-tags: '^[^:]+$'
+          use-regex: true
+          delete-untagged: true
+          older-than: 7 days
+          validate: true
+          manifest-cache: false
+          dry-run: ${{ inputs.dry_run }}
