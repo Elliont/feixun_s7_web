@@ -128,11 +128,11 @@
 <div class="section-head"><h2 class="section-title">配网指引</h2></div>
 <div class="card">
   <ol class="steps">
-    <li>手机连到 <b>2.4G</b> WiFi</li>
-    <li>打开「<b>韭菜配网</b>」App，填写 Wi-Fi 密码与服务器的局域网 IP、称重上传端口{% if self_ip %}：<code>{{ self_ip }}</code>{% endif %}。上传端口与网页端口不同。</li>
-    <li>让秤进入配网状态，确认屏幕上的 <code>@</code> 闪烁</li>
+    <li>手机连到秤要使用的 <b>2.4 GHz</b> Wi-Fi</li>
+    <li>打开「<b>韭菜配网</b>」，填写 Wi-Fi 密码、秤能访问的内网或公网 IPv4 地址和称重上传端口{% if self_ip %}（<code>{{ self_ip }}</code>）{% endif %}。上传默认使用 TCP 30101。</li>
+    <li>让秤进入配网状态，确认屏幕上的 <code>@</code> 闪烁后点击「开始配网」</li>
     <li>秤确认服务器配置后，上秤称一次，再在网页确认记录已出现</li>
   </ol>
-  <p class="field-hint">配网只需一次；换路由器或恢复出厂设置后需重新配。</p>
+  <p class="field-hint">Wi-Fi 名称、密码或秤连接的 IPv4 地址、端口变更后，或秤恢复出厂设置后，请重新配网。</p>
 </div>
 {% endblock %}
